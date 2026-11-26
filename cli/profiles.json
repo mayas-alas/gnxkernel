@@ -1,0 +1,18 @@
+{
+  "notas": {
+    "name": "Notas",
+    "purpose": "Escribir una nota y elegir si se conserva.",
+    "target": "Debian 13 · ARM64 · dispositivo",
+    "view": "HTTP local",
+    "storage": ["temporal", "disco de sesión"],
+    "acceptance": "Escribir, cerrar y comprobar la nota al reabrir en el modo elegido."
+  },
+  "compute": {
+    "name": "Cómputo",
+    "purpose": "Consultar el inventario real del nodo.",
+    "target": "Debian 13 · amd64 · nodo",
+    "view": "HTTPS del nodo",
+    "storage": ["volúmenes del nodo"],
+    "acceptance": "Entrar en el panel con TLS verificado y consultar el inventario."
+  }
+}

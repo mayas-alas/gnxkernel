@@ -1,0 +1,30 @@
+{
+  "name": "@mayas-alas/gnx",
+  "version": "0.1.0-preview.1",
+  "description": "Explora los perfiles de servicio de GNX",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "bin": { "gnx": "./gnx.js" },
+  "exports": { ".": "./profiles.js", "./agents": "./agents.js" },
+  "files": ["gnx.js", "profiles.js", "agents.js", "profiles.json", "serve.js", "ui/index.html", "dist", "LICENSE"],
+  "scripts": {
+    "gnx": "node gnx.js",
+    "build": "bun ui/build.js",
+    "prepack": "npm run build",
+    "ui": "npm run build && node gnx.js ui",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@langchain/core": "1.5.1",
+    "langchain": "1.6.8",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@gpuix/native": "0.11.0",
+    "@gpuix/react": "0.11.0",
+    "bun": "1.4.5",
+    "react": "19.2.4"
+  }
+}
