@@ -90,7 +90,29 @@ jobs:
             vendor/build/lld22/bin/lld
             vendor/toolchain/bin
           key: ${{ steps.linker.outputs.cache-primary-key }}
+      - name: Identify runtime build inputs
+        id: runtime-inputs
+        env:
+          SOURCES: ${{ hashFiles('kernel/**', 'guest/**', 'gl/**', 'vk/**', 'va/**', 'src/**', 'include/**', 'build.zig*', 'js/**/*.ts') }}
+        run: |
+          tools="$( { clang --version; zig version; node --version; rustc --version; } | sha256sum | cut -d' ' -f1)"
+          echo "key=gnx-runtime-v1-${RUNNER_OS}-${RUNNER_ARCH}-${tools}-${SOURCES}" >> "$GITHUB_OUTPUT"
+      - name: Restore compiled runtime inputs for packaging
+        id: runtime-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            vendor/build/bundle/unkernel.wasm
+            vendor/build/initramfs/base-test.cpio
+            vendor/build/distro/*.erofs
+            vendor/build/distro/*.id
+            vendor/build/distro/distros.json
+            vendor/build/gl-wasm/virgl.mjs
+            vendor/build/gl-wasm/virgl.wasm
+            vendor/build/vk/kwvk-naga.wasm
+          key: ${{ steps.runtime-inputs.outputs.key }}
       - name: Build UP and SMP kernels, base and distro images
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
         env:
           KWEMU: ${{ github.workspace }}/zig-out/lib/libkwemu.a
           KWEMU_SMP: ${{ github.workspace }}/vendor/build/kwemu-smp/lib/libkwemu.a
@@ -104,12 +126,28 @@ jobs:
           kernel/build.sh base
           kernel/build.sh distro 2>&1 | tee distro.log
           if grep -q "has no apt cache" distro.log; then exit 1; fi
-          pnpm test:distro
       - name: Build guest renderer assets
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
         run: |
           gl/wasm/build.sh
           rustup target add wasm32-unknown-unknown
           vk/build.sh naga
+      - name: Test distro images
+        run: pnpm test:distro
+      - name: Save tested runtime inputs for packaging
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            vendor/build/bundle/unkernel.wasm
+            vendor/build/initramfs/base-test.cpio
+            vendor/build/distro/*.erofs
+            vendor/build/distro/*.id
+            vendor/build/distro/distros.json
+            vendor/build/gl-wasm/virgl.mjs
+            vendor/build/gl-wasm/virgl.wasm
+            vendor/build/vk/kwvk-naga.wasm
+          key: ${{ steps.runtime-inputs.outputs.key }}
       - name: Build and test SDK
         env:
           VERSION: ${{ steps.build-id.outputs.version }}

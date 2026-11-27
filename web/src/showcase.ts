@@ -24,7 +24,6 @@
 // wait: a demo not ready within 30 s (its packages not installed yet, say)
 // is skipped and logged ([showcase] in the Kernel log tab), and so is a
 // step that fails.
-import LOGO_URL from "../../assets/logo.svg";
 import { PROJECT_REPO } from "./config.ts";
 import { APPS } from "./apps/index.ts";
 import { isPageApp } from "./apps/types.ts";
@@ -107,7 +106,7 @@ async function caption(title: string, sub = "", opts: { card?: boolean; chapter?
 	if (warmOnly) return;
 	mount();
 	if (capEl!.hasAttribute("data-show")) await hideCaption();
-	capEl!.innerHTML = `${opts.logo ? `<img class="logo" src="${LOGO_URL}" alt="">` : ""}${opts.chapter ? `<div class="n">${opts.chapter}</div>` : ""}<div class="t">${title}</div>${sub ? `<div class="s">${sub}</div>` : ""}`;
+	capEl!.innerHTML = `${opts.logo ? '<img class="logo" src="/gnxkernel.svg" alt="">' : ""}${opts.chapter ? `<div class="n">${opts.chapter}</div>` : ""}<div class="t">${title}</div>${sub ? `<div class="s">${sub}</div>` : ""}`;
 	capEl!.toggleAttribute("data-card", !!opts.card);
 	dimEl!.toggleAttribute("data-show", !!opts.card);
 	capEl!.getBoundingClientRect(); // start the transition from the hidden state
