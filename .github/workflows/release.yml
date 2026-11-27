@@ -41,7 +41,7 @@ jobs:
         id: build-id
         run: |
           base="$(jq -r .version package.json)"
-          date="$(git show -s --format=%cts HEAD)"
+          date="$(git show -s --format=%ct HEAD)"
           version="$base-$(date -u -d "@$date" +%y%m%d)-${GITHUB_SHA::7}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
@@ -71,8 +71,25 @@ jobs:
           pnpm typecheck:web
           npm ci --prefix cli
           npm test --prefix cli
+      - name: Restore the GNX linker build
+        id: linker
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            vendor/build/lld22/bin/lld
+            vendor/toolchain/bin
+          key: gnx-linker-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('kernel/build.sh', 'kernel/patches/llvm/**') }}
       - name: Build patched linker
+        if: steps.linker.outputs.cache-hit != 'true'
         run: kernel/build.sh toolchain
+      - name: Save the GNX linker build
+        if: steps.linker.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            vendor/build/lld22/bin/lld
+            vendor/toolchain/bin
+          key: ${{ steps.linker.outputs.cache-primary-key }}
       - name: Build UP and SMP kernels, base and distro images
         env:
           KWEMU: ${{ github.workspace }}/zig-out/lib/libkwemu.a
