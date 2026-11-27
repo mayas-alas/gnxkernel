@@ -1,7 +1,7 @@
 {
 	"id": "/",
-	"name": "gnxkernel",
-	"short_name": "gnxkernel",
+	"name": "GNX",
+	"short_name": "GNX",
 	"description": "El escritorio GNX con Debian y Linux compilado a WebAssembly.",
 	"start_url": "/",
 	"scope": "/",

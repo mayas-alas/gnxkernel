@@ -204,7 +204,7 @@ export function ControlCenter(props: PopoverProps) {
 		{ ...openItem(SYSTEM, () => openSection("status"))!, id: "tb-cc-system" },
 		{ id: "tb-cc-log", label: "Kernel log", icon: <LogIcon />, keys: menuKeys("log"), run: () => openSection("log") },
 		{ id: "tb-cc-keys", label: "Keyboard shortcuts", icon: <span className="font-mono text-[10px]">{PREFIX_SHORT}</span>, keys: menuKeys("keys"), run: () => openSection("keys") },
-		{ id: "tb-cc-about", label: "About gnxkernel", icon: <Triangle />, keys: menuKeys("about"), run: openAbout },
+		{ id: "tb-cc-about", label: "Acerca de GNX", icon: <Triangle />, keys: menuKeys("about"), run: openAbout },
 	];
 	const changed = ui.optionsChanged();
 	const power: MenuEntry[] = [

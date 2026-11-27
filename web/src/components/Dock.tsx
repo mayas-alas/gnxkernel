@@ -917,7 +917,7 @@ export function Dock() {
 			{stack && <DockStack key={stack.group.id} group={stack.group} tile={stack.el} top={stack.top} kb={stack.kb} quick={stack.quick} inside={(t) => !!stack.el.contains(t as Node)} onClose={closeStack} />}
 			<DockMenu.Provider value={openMenu}>
 			<nav ref={nav} aria-label="Windows and system" className="dock-pill">
-				<Tile id="dock-launcher" title="Apps" label="gnxkernel: Apps" cmd="launcher" shortcut={directKeys(command("launcher"))[0]} on={launcher} off={!running} onClick={toggleLauncher}
+				<Tile id="dock-launcher" title="Apps" label="GNX: aplicaciones" cmd="launcher" shortcut={directKeys(command("launcher"))[0]} on={launcher} off={!running} onClick={toggleLauncher}
 					menu={() => ({ header: "Apps", items: [{ label: launcher ? "Close Apps" : "Open Apps", icon: <GridIcon />, run: toggleLauncher }] })}>
 					<GridIcon size={19} />
 				</Tile>

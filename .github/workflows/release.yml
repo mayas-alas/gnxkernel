@@ -176,6 +176,7 @@ jobs:
           npm pkg set version="$VERSION" --prefix cli
           mv "out/$(npm pack --pack-destination out | tail -1)" out/gnx-kernel.tgz
           mv "out/$(npm pack ./cli --pack-destination out | tail -1)" out/gnx-cli.tgz
+          cp LICENSE LICENSE-MIT THIRD-PARTY.md web/.output/
           tar -czf out/gnx-desktop.tar.gz -C web/.output .
           cp dist/{gnx-kernel.wasm,virgl.mjs,virgl.wasm,kwvk-naga.wasm} out/
           cp vendor/build/distro/{distros.json,alpine.erofs,debian.erofs} out/

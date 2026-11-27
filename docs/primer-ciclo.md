@@ -1,63 +1,42 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <!-- Copyright (C) 2026 GNX contributors -->
 
-# Primer ciclo: del enlace al servicio listo
+# Primer ciclo: decisiones y aceptación
 
-**Decisión propuesta:** Debian 13, un perfil portátil (`notas`) y un perfil de nodo (`compute`). Éxito es escribir y recuperar una nota o entrar en el panel real de Proxmox. «Linux arrancó» no demuestra ninguna de esas dos cosas.
+[De la receta al enlace](alcance.html) fija el alcance y el contrato de GNX. El [README](../README.md) muestra cómo usar el PoC. Aquí quedan las decisiones de ingeniería que permiten pasar de ese PoC a Notas, Cómputo y el selector del escritorio.
 
-El perfil de ingeniería `debian` cubre el recorrido mínimo: kernel y raíz compilados desde el checkout GNX, sesión efímera y página de Debian en un enlace local. El árbol de `guest/base` y `guest/distro/debian/rootfs` se edita antes del build; `GNX ingest` genera y sella las salidas. Véase la [guía de GNX](../README.md).
+## Puerta del PoC: Debian por enlace local
 
-## El contrato que pertenece a GNX
+El corte se acredita con la [prueba del paquete instalado](../cli/test/ingest.mjs): abrir `debian`, confirmar ARM64 y la página servida por el invitado, consultar `ready` con LangGraph y comprobar que el enlace deja de responder al cerrar. Los artefactos se generan desde el mismo checkout y llevan revisión y checksums. La prueba del paquete se distingue del compilado del kernel o de una consulta del catálogo sin sesión.
 
-| Palabra de producto | Qué significa | Quién decide |
-| --- | --- | --- |
-| **Perfil** | Receta versionada: aplicación, plataforma, artefactos por digest, datos y prueba de disponibilidad. Un enlace identifica una versión. | El catálogo resuelve `notas` o `compute` antes de arrancar. |
-| **Sesión** | Una ejecución del perfil y la política de sus datos. Una sesión con nombre puede volver a abrirse; una efímera no se recupera. | El SDK gestiona identidad, apertura y cierre. |
-| **Servicio** | La aplicación que se quiere usar. Está *lista* cuando responde por la misma ruta que usará la persona. | El perfil define la prueba; el adaptador aporta su resultado. |
-| **Nodo** | Linux preparado para alojar servicios con requisitos de host. Tiene identidad y almacenamiento propios, independientes de una pestaña. | El operador prepara el nodo. El SDK no lo elige como sustituto silencioso del navegador. |
+## Próximo corte: Notas en el dispositivo
 
-La CLI llama al SDK de aplicación para resolver el perfil y abrir la sesión. LangGraph puede consultar el catálogo y comprobar el enlace de una sesión de ese mismo runtime. El escritorio arranca con el SDK de bajo nivel; le queda integrar ese contrato de perfiles. El adaptador encapsula `createKernel`, vsock, systemd o Podman.
+- Preparar Debian 13 ARM64 de solo lectura con systemd, Podman y [Quadlet](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html). Fijar la imagen OCI de [Memos](https://github.com/usememos/memos) y su volumen `/var/opt/memos`. Ensayar en orden: PID 1 → cgroup v2 → almacenamiento de Podman → Quadlet → Memos por HTTP. Al cambiar el init del PoC, conservar el canal de procesos y HTTP del SDK.
+- Usar el relay HTTP del SDK para la vista del navegador y probar recursos, cookies e inicio de sesión en un origen de vista aislado. Aceptar desde HTTPS en un navegador con JSPI: escribir y recuperar una nota tras reabrir una sesión guardada; repetir en efímero y confirmar que la nueva sesión empieza vacía.
+- Proponer un disco por sesión guardada, en IndexedDB para el navegador y en archivo para Node. Admitir un solo escritor y hacer visibles los fallos de cuota o sincronización. `start` usa la receta elegida, `status` observa sin arrancar y `stop` conserva los datos solo en el modo guardado. El enlace de receta versionada identifica qué abrir; la persona decide el modo de datos.
 
-```ts
-// Contrato propuesto para navegador y Node; equivalente a «gnx start notas --session taller».
-const taller = await gnx.start("notas", { session: "taller" });
-await taller.ready();       // Resuelve tras la prueba de la aplicación; un fallo explica la causa.
-mostrarAplicacion(taller.url);
-// Cuando la persona elige «Cerrar sesión»:
-await taller.stop();        // Termina la ejecución y conserva el disco de «taller».
-```
+## Cómputo: el servicio vive en el nodo
 
-De la [CLI de Quetzalcoatl](https://github.com/mayas-alas/quetzalcoatl) tomamos tres semánticas: `start` no actualiza; `status` observa sin arrancar; `stop` conserva los datos de una sesión con nombre. Repetir `start` con el mismo perfil y nombre recupera la sesión. En dos pestañas, solo una escribe el disco. `--session` y `--ephemeral` son excluyentes. El enlace `?profile=notas&version=0.1.0-beta.1` identifica la receta; la persona elige el modo en su dispositivo.
+Preparar un nodo Debian amd64 con systemd, Podman, cgroup v2 y FUSE. La [imagen OCI](https://github.com/mayas-alas/tailnet-proxmox/blob/master/.github/workflows/build.yml) se consume por digest; [Distribution](https://github.com/distribution/distribution) puede servirla con ese mismo digest. El [Quadlet de referencia](https://github.com/mayas-alas/quetzalcoatl/blob/main/config/quadlet/gnx-core-compute.container) publica 8006 en loopback y mantiene `/var/lib/vz` y `/var/lib/pve-cluster` en el nodo.
 
-## Dónde corre cada cosa
+**Aceptación:** comprobar `pveproxy` y `pvedaemon`, entrar con TLS verificado, consultar el inventario real y comprobar los datos tras reiniciar. Cerrar el cliente no detiene el nodo. La capacidad de crear VMs con KVM requiere prueba propia. [bootc](https://bootc-dev.github.io/bootc/) queda como opción para instalar, actualizar o revertir el sistema de una VM en Proxmox VE/KVM.
 
-**`notas` · en el dispositivo.** Usar [Memos](https://github.com/usememos/memos): ya tiene editor web, guarda en `/var/opt/memos` y escucha en el puerto 5230. Preparar la imagen Debian arm64 de solo lectura con systemd, Podman, el Quadlet `notas.container` y la imagen OCI arm64 fijada. La pestaña carga el kernel y el disco por HTTP; no ejecuta `apt` ni construye contenedores al abrir. El adaptador Node usa el mismo perfil y expone la aplicación en loopback.
+## Escritorio: selector y respuesta visual
 
-El primer ensayo es **systemd como PID 1 → cgroup v2 → Podman → Quadlet → página de Memos**. El Debian heredado arranca con `kw-init`: añadir un `.container` no basta. Hay que conservar el canal `kwtty` del SDK al cambiar de init y probar el almacenamiento de Podman en un sistema de archivos compatible. En navegador, reutilizar el relay de `vm.fetch()` para abrir la aplicación dentro de la misma pestaña. Probar también sus recursos, cookies e inicio de sesión en un origen de vista aislado; el relay heredado presupone contenido de confianza.
+Probar [GPUI Kit](https://github.com/longbridge/gpui-kit) para el selector de sesión: primer cuadro, foco, teclado, accesibilidad y acción **Abrir**. Las aplicaciones HTTP se abren en el navegador; para ventanas Linux se conserva [wland](https://github.com/pithings/wland).
 
-Sin disco persistente, las escrituras de la sesión quedan en almacenamiento temporal. Con nombre, se usa un disco por sesión en IndexedDB (archivo en Node). Al cerrar ordenadamente, se sincronizan las escrituras y se conserva el volumen de Memos. Un error de cuota o de escritura se muestra como tal; nunca se informa «guardado» ni se cambia a efímero silenciosamente. La caché del kernel y de la imagen puede sobrevivir en ambos modos: *sin instalación* no significa *cero descargas*. No se reutiliza el disco del escritorio heredado.
+**Objetivo:** abrir una ventana Wayland junto a Notas y arrastrarla y redimensionarla durante 30 s a 1280×720 en pantalla de al menos 120 Hz. Medir ≥60 cuadros distintos presentados en cada segundo y publicar el p95 de tiempo de cuadro, navegador, GPU y backend. Registrar también el tiempo hasta una respuesta útil, tamaño transferido y pico de memoria en frío y con caché.
 
-**`compute` · en el nodo.** El [Dockerfile solicitado](https://raw.githubusercontent.com/mayas-alas/tailnet-proxmox/refs/heads/master/Dockerfile) construye la aplicación sobre Trixie; no es un sistema arrancable de GNX. Declara bases amd64 y arm64, pero el [flujo del productor](https://github.com/mayas-alas/tailnet-proxmox/blob/master/.github/workflows/build.yml) prepara y prueba amd64. El [entrypoint](https://github.com/mayas-alas/tailnet-proxmox/blob/master/src/entrypoint.sh) comprueba privilegios, FUSE y, por defecto, KVM. Unkernel ejecuta binarios arm64: ni el `FROM` ni una pantalla de login resuelven esa diferencia.
+## Rust: alternativa evaluable
 
-Partir del Quadlet `config/quadlet/gnx-core-compute.container` de Quetzalcoatl: declara los volúmenes `/var/lib/vz` y `/var/lib/pve-cluster`, publica 8006 en loopback y contempla un perfil sin KVM. Preparar **un nodo dedicado amd64** con systemd, Podman, cgroup v2 y FUSE; exigir KVM si se ofrece virtualización acelerada. Consumir la imagen pública por digest, inyectar la credencial del operador y exponer el panel por HTTPS con CA verificada. `gnx start compute --node demo` da acceso al servicio preparado; cerrar el cliente no detiene el nodo. La política efímera de `notas` nunca borra volúmenes de `compute`.
+El PoC usa el SDK JavaScript y Debian descritos en el alcance. Un host en Rust se evaluaría si existe una necesidad concreta, como ejecutar sin JSPI. La comparación debe demostrar las capacidades que GNX usa: arrancar Debian, controlar procesos, alcanzar el servicio por enlace y retirar el enlace al cerrar. El perfil, la sesión y la consulta desde LangGraph siguen siendo el contrato de GNX.
 
-## Qué reutilizar y qué construir
+## Fuentes de la edición editorial
 
-| Referencia                                                                                                                                                                                       | Decisión para el ciclo                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Unkernel](https://github.com/pithings/unkernel) | El código del motor, SDK, discos y relay se compila en GNX. Los perfiles, sesiones y pruebas de enlace pertenecen a GNX. LangGraph observa el estado a través del SDK sin proveedor de modelos. |
-| [TryNix](https://github.com/fzakaria/trynix) | Referencia para el enlace de receta y la descarga bajo demanda. El enlace de receta identifica perfil y versión; el enlace de sesión depende de dónde se ejecuta. |
-| [Quadlet](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html), [Distribution](https://github.com/distribution/distribution) y [nerdctl](https://github.com/containerd/nerdctl) | Podman ejecuta; Quadlet declara; Distribution **sirve** imágenes. Para el nodo de distribución, un `registry.container` con volumen persistente: el mantenedor copia una imagen pública con `skopeo copy --preserve-digests` y el nodo `demo` la descarga por el mismo digest. `nerdctl` es un cliente de containerd útil para probar interoperabilidad, no el registro ni un segundo runtime obligatorio en Debian. |
-| [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui), [GPUI Kit](https://github.com/longbridge/gpui-kit) y [wland](https://github.com/pithings/wland)                             | Probar el escritorio GNX con GPUI Kit compilado para web: selector de sesión, estado y acción **Abrir**. La aplicación HTTP sigue usando el navegador. Para ventanas Linux, reutilizar el relay/compositor Wayland de wland; no reescribir el escritorio React ni dibujar HTML con GPUI.                                                                                                                             |
-| [bootc](https://bootc-dev.github.io/bootc/) | Adaptador opcional para instalar, actualizar o revertir por imagen el sistema de VMs sobre Proxmox VE/KVM. Cada VM lleva su kernel y ciclo de actualización. Su adaptador GNX usaría el mismo contrato de perfil, sesión y disponibilidad. |
+En [De la receta al enlace](alcance.html), la comparación se limita al motor y a dos ramas públicas con decisiones arquitectónicas distintas:
 
-## Cómo se ganaría la etiqueta beta
+- [unkernel: SDK de máquina](https://github.com/pithings/unkernel/blob/96e4bd7ebb54b93ad5ec68feab4eda94b3073927/README.md), base de la adaptación de GNX.
+- [Akuma PoC](https://github.com/netoneko/unkernel/blob/2d24bf4e352e1d9f12246e29e96ce52c257d94f9/poc/akuma/README.md), otro kernel sobre kwemu.
+- [Fork Wasmer: implementación y límites](https://github.com/jymchng/unkernel/blob/ab9d8150dc874e13a811deedf6f0cd2406892ec5/docs/architecture/native-runtime.md#11-implementation-status-as-built), un host nativo Rust para el kernel Linux.
 
-Estos son **criterios propuestos**, no resultados medidos. Trabajar en orden para que el primer fallo indique qué decisión revisar.
-
-1. **Arranque reproducible.** Usar el build Linux de `GNX ingest` para generar kernel, disco Debian y sitio con un manifiesto de origen y digests. Tras comprobar el perfil `debian`, agregar la receta de Notas al build y verificar PID 1 y Quadlet. Registrar arquitectura y versiones, tamaño transferido, pico de RAM y tiempo hasta una respuesta útil, en frío y con caché.
-2. **Una persona completa la tarea.** En un navegador con JSPI, desde HTTPS y sin instalar nada, abrir Notas, crear una nota y recargar. En modo guardado debe recuperarse tras cerrar y reabrir; en efímero una nueva sesión no debe contenerla. Abrir el mismo enlace desde otro perfil de navegador tampoco debe mostrarla. Repetir el caso guardado desde la CLI en su propio disco.
-3. **Proxmox y distribución reales.** Desde el nodo de demo, descargar del registro la imagen fijada, arrancar su Quadlet, comprobar `pveproxy` y `pvedaemon`, entrar por HTTPS y consultar el inventario de PVE. Reiniciar el servicio y verificar sus datos. Si falta el dispositivo o la arquitectura declarada, `status` explica el requisito. La creación de VMs requiere una prueba aparte.
-4. **Escritorio a 60 fps.** En un equipo y navegador de referencia documentados, abrir una ventana Wayland junto a Notas, arrastrar y redimensionar durante 30 s a 1280×720. Contar fotogramas distintos presentados, no llamadas a `requestAnimationFrame`. Objetivo: ≥60 en cada intervalo de un segundo en pantalla de al menos 120 Hz; publicar también p95 de tiempo de cuadro, GPU y backend. Una shell fluida o una media de 60 no acreditan este mínimo.
-
-**Primera entrega de ingeniería:** demostrar el punto 1 y abrir una nota servida desde el invitado. Si solo funciona en el nodo, se comunica como prueba de nodo. La beta completa exige además las dos políticas de sesión, el panel real y la medición gráfica.
+Las figuras usan la variante *full editorial* de [Diagram Design](https://github.com/cathrynlavery/diagram-design) y la paleta y familia tipográfica de [Quetzalcoatl](https://github.com/mayas-alas/quetzalcoatl/blob/main/config/web/index.html). El estado del build se consulta en [GNX ingest](https://github.com/mayas-alas/gnxkernel/actions/workflows/release.yml).

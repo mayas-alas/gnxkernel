@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: LicenseRef-GNX-No-Public-License
 // Copyright (C) 2026 GNX contributors
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";

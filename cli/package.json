@@ -4,7 +4,7 @@
   "description": "Perfiles, sesiones y disponibilidad de GNX",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "engines": { "node": ">=24" },
   "bin": { "gnx": "./gnx.js" },
   "exports": { ".": "./profiles.js", "./graph": "./graph.js", "./runtime": "./runtime.js" },

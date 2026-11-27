@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: LicenseRef-GNX-No-Public-License
 // Copyright (C) 2026 GNX contributors
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { describeProfile } from "./profiles.js";

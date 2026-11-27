@@ -208,8 +208,7 @@ export const DEFAULT_ROUTES: Readonly<Record<string, string>> = Object.freeze({
 	"apt.ladybird.org": "https://mirror.unkernel.dev/ladybird",
 });
 
-/** The project's source, linked from About and the boot notes. */
-export const REPO = "https://github.com/pithings/unkernel";
+/** The GNX source, linked from About and the boot notes. */
 export const PROJECT_REPO = "https://github.com/mayas-alas/gnxkernel";
 
 /** The data disk sizes Settings offers, in GiB; the first is the default (the template's size). */

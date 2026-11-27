@@ -5,11 +5,13 @@
 
 # GNX
 
-GNX abre un perfil Linux como sesión y entrega un enlace cuando el servicio responde. El primer perfil ejecutable, `debian`, arranca Debian ARM64 y sirve una página desde el invitado. `notas` y `compute` son recetas de diseño del [primer ciclo](docs/primer-ciclo.md).
+GNX abre un perfil Linux como sesión y entrega un enlace cuando responde el servicio. **El PoC** es `debian`: una sesión efímera ARM64 que sirve una página desde el invitado por un enlace local. `notas` y `compute` se pueden consultar en el catálogo; su ejecución pertenece al [primer ciclo](docs/primer-ciclo.md).
+
+El alcance de producto se mantiene en [**De la receta al enlace**](docs/alcance.html). Esta guía cubre el uso del PoC; el primer ciclo reúne decisiones y pruebas para los siguientes perfiles.
 
 ## Usar un build de GNX
 
-Descarga `gnx-kernel.tgz`, `gnx-cli.tgz`, `debian.erofs` y `SHA256SUMS` de la misma [prerelease de GNX](https://github.com/mayas-alas/gnxkernel/releases). Verifica los archivos descargados frente al manifiesto. En un directorio de proyecto, con Node 24 o posterior:
+Usa `gnx-kernel.tgz`, `gnx-cli.tgz` y `debian.erofs` del mismo [build de GNX ingest](https://github.com/mayas-alas/gnxkernel/actions/workflows/release.yml) y compruébalos frente a su `SHA256SUMS`. En un directorio de proyecto, con Node 24 o posterior:
 
 ```sh
 npm install ./gnx-kernel.tgz ./gnx-cli.tgz
@@ -19,50 +21,33 @@ npx gnx guia debian
 GNX_DISTRO_DIR="$PWD" npx gnx start debian
 ```
 
-`start` imprime el enlace loopback tras verificarlo. `Ctrl+C` cierra la sesión efímera. Si omites `GNX_DISTRO_DIR`, el SDK obtiene Debian de la publicación de GNX correspondiente a la versión instalada y comprueba tamaño y SHA-256. Los paquetes se distribuyen en GitHub.
+`plan` y `guia` consultan la receta. `start` imprime el enlace `127.0.0.1` después de verificarlo por HTTP; `Ctrl+C` termina la sesión. Si la versión instalada tiene una publicación con la imagen, puedes omitir `GNX_DISTRO_DIR`: el SDK descarga Debian de esa versión y verifica tamaño y SHA-256.
 
-El escritorio GNX se distribuye en `gnx-desktop.tar.gz`. Extráelo y ejecuta `node server/index.mjs` desde ese directorio; abre la URL que imprime el servidor. Para una instalación remota, sirve el escritorio por HTTPS con sus cabeceras de aislamiento. El empaquetado usa el logo GNX y las imágenes de invitado del mismo build.
+Para probar el escritorio, extrae `gnx-desktop.tar.gz` y ejecuta `node server/index.mjs` desde ese directorio. El escritorio puede arrancar un invitado en un navegador compatible; su selector aún no usa el contrato de perfiles de Node.
 
 ## SDK
 
-El paquete `@mayas-alas/gnx-kernel` compila el motor y el SDK TypeScript de este repositorio. Conserva el contrato de bajo nivel: consola y streams, `write`, `resize`, `sync`, `stats`, ejecución de procesos, discos y `exited`.
-
-```js
-import { createKernel, fetchDistro } from "@mayas-alas/gnx-kernel";
-
-const vm = await createKernel({ distro: await fetchDistro("debian") });
-vm.onOutput(bytes => process.stdout.write(bytes));
-vm.resize(120, 40);
-console.log(await vm.exec("/bin/uname", ["-a"]));
-await vm.sync();
-console.log(vm.stats());
-vm.write("poweroff\n");
-console.log(await vm.exited);
-```
-
-La capa GNX añade **perfil**, **sesión** y **disponibilidad**. El grafo observa la URL de una sesión del SDK; una receta por sí sola no está lista ni tiene un enlace.
+El SDK GNX abre la sesión y LangGraph consulta su disponibilidad. Para manejar directamente la consola, los discos o el ciclo de la VM, usa el [SDK de máquina](js/node.ts) del paquete `@mayas-alas/gnx-kernel`.
 
 ```js
 import { createGnx } from "@mayas-alas/gnx/runtime";
 import { createAvailabilityGraph } from "@mayas-alas/gnx/graph";
 
-const gnx = createGnx();
+const gnx = createGnx({ distroDir: process.cwd() });
 const session = await gnx.start("debian");
 try {
   const graph = createAvailabilityGraph(gnx);
   const { output } = await graph.invoke({ profile: session.profile, session: session.id });
   console.log(output.availability, output.url);
-  // Usa el enlace mientras la sesión está abierta.
+  // Usa el enlace antes de cerrar la sesión.
 } finally {
   await session.stop();
 }
 ```
 
-## Fuentes y compilación
+## Fuentes y procedencia
 
-- [`cli/profiles.json`](cli/profiles.json) es el catálogo editable. [`cli/runtime.js`](cli/runtime.js) aplica la receta; [LangGraph](cli/graph.js) lee el perfil y consulta la disponibilidad.
-- [`guest/base`](guest/base) contiene el initramfs y el entorno común. [`guest/distro/debian/rootfs`](guest/distro/debian/rootfs) contiene el árbol de Debian, incluido [`usr/sbin/gnx-serve`](guest/distro/debian/rootfs/usr/sbin/gnx-serve).
-- [`js/`](js) es el SDK de Node y navegador; [`kernel/`](kernel) y [`src/`](src) contienen los parches de Linux y el emulador. [`web/`](web) contiene el escritorio y su marca.
-- [GNX ingest](.github/workflows/release.yml) compila desde un checkout Linux. Para compilar localmente, usa `./setup.sh --check` y el flujo como referencia. El build emite `BUILD.json` y `SHA256SUMS`; los `.wasm` y discos generados salen en los paquetes de la publicación.
+- **Config first:** [`cli/profiles.json`](cli/profiles.json) declara las recetas. [`guest/base`](guest/base) contiene el arranque común y [`guest/distro/debian/rootfs`](guest/distro/debian/rootfs) refleja las rutas instaladas en el invitado.
+- **Build:** [GNX ingest](.github/workflows/release.yml) compila en Linux desde un checkout, prueba los paquetes instalados y registra la revisión en `BUILD.json`.
 
-GNX parte del código de [unkernel](https://github.com/pithings/unkernel). Las atribuciones y componentes de terceros están en [THIRD-PARTY.md](THIRD-PARTY.md).
+La [CLI propia](cli/LICENSE) no ofrece una licencia pública en esta versión. El código reutilizado y las dependencias mantienen sus avisos y licencias, documentados en [THIRD-PARTY.md](THIRD-PARTY.md).

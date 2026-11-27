@@ -3,15 +3,19 @@
 
 # Third-party software
 
-What unkernel's build outputs carry that is not unkernel's own, under which
-license, and the notices those licenses ask to travel with it. The outputs
-are the npm package [`unkernel`](https://www.npmjs.com/package/unkernel),
-the GitHub release's assets and the page. unkernel's own code is
-GPL-2.0-or-later ([LICENSE](LICENSE)), its SDK and page MIT
-([LICENSE-MIT](LICENSE-MIT)); the source of everything below, and how it is
-built, is at <https://github.com/pithings/unkernel>.
+Copyright and licensing notices for components carried by GNX builds. The
+kernel SDK package, guest images and desktop are built from this repository.
+GNX reuses source from [unkernel](https://github.com/pithings/unkernel),
+including its GPL-2.0-or-later components ([LICENSE](LICENSE)) and MIT SDK
+and desktop code ([LICENSE-MIT](LICENSE-MIT)). The file headers and notices
+below identify the terms and authors of each component. Upstream credits
+are listed in the [unkernel project](https://github.com/pithings/unkernel#-credits).
 
-## The kernel bundle (`unkernel.wasm`)
+GNX-authored files marked `LicenseRef-GNX-No-Public-License`, including the
+GNX logo, are not offered under a public license in this version. The CLI
+includes [its own licensing notice](cli/LICENSE).
+
+## The kernel bundle (`gnx-kernel.wasm`)
 
 - **Linux** 7.3, GPL-2.0 ([LICENSE](LICENSE) has the text). The source is
   the stable tag from kernel.org plus [kernel/patches/linux](kernel/patches/linux),

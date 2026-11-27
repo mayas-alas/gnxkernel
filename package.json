@@ -2,8 +2,7 @@
   "name": "@mayas-alas/gnx-kernel",
   "version": "0.2.0",
   "description": "GNX Linux runtime and SDK for Node and the browser",
-  "license": "MIT AND GPL-2.0-only",
-  "author": "Pooya Parsa <pooya@pi0.io>",
+  "license": "SEE LICENSE IN THIRD-PARTY.md",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mayas-alas/gnxkernel.git"
