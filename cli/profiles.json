@@ -1,9 +1,24 @@
 {
+  "debian": {
+    "name": "Debian",
+    "purpose": "Comprobar que la sesión arranca el invitado y sirve una página desde él.",
+    "target": "Debian 13 · ARM64 · dispositivo",
+    "view": "HTTP loopback",
+    "storage": ["temporal"],
+    "acceptance": "Abrir el enlace y ver la página servida desde Debian.",
+    "runtime": {
+      "distro": "debian",
+      "service": "/usr/sbin/gnx-serve",
+      "port": 8080,
+      "readyMarker": "gnx-debian-ready"
+    }
+  },
   "notas": {
     "name": "Notas",
     "purpose": "Escribir una nota y elegir si se conserva.",
     "target": "Debian 13 · ARM64 · dispositivo",
     "view": "HTTP local",
+    "runtime": null,
     "storage": ["temporal", "disco de sesión"],
     "acceptance": "Escribir, cerrar y comprobar la nota al reabrir en el modo elegido."
   },
@@ -12,6 +27,7 @@
     "purpose": "Consultar el inventario real del nodo.",
     "target": "Debian 13 · amd64 · nodo",
     "view": "HTTPS del nodo",
+    "runtime": null,
     "storage": ["volúmenes del nodo"],
     "acceptance": "Entrar en el panel con TLS verificado y consultar el inventario."
   }

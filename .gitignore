@@ -4,6 +4,7 @@ zig-out/
 node_modules/
 __pycache__/
 dist/
+out/
 web/.output/
 web/.wland-local/
 web/.vercel/

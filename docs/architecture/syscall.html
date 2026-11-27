@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Copyright (C) 2026 unkernel contributors -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>De SVC a Linux · unkernel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; --paper: #0e141b; --ink: #edf3f7; --muted: #b2c0cc; --soft: #95a7b7; --rule: #34434f; --accent: #86d6ff; --mono: "Geist Mono", ui-monospace, monospace; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px clamp(16px, 4vw, 64px); color: var(--ink); background: var(--paper); font: 400 1rem/1.5 "Geist", system-ui, sans-serif; }
+    main { max-width: 1280px; min-width: 0; margin: auto; }
+    header { border-top: 1px solid var(--rule); padding-top: 16px; }
+    .index, footer { font: 400 .75rem/1.65 var(--mono); color: var(--soft); }
+    h1 { margin: 12px 0 8px; font-size: 1.75rem; font-weight: 600; letter-spacing: -.04em; }
+    .deck { margin: 0 0 16px; color: var(--muted); max-width: 75ch; }
+    .diagram-container { overflow-x: auto; width: 100%; }
+    .diagram-container:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    svg { display: block; min-width: 1280px; width: 100%; }
+    svg text { fill: var(--ink); }
+    .name { font-size: 12px; font-weight: 600; }
+    .sub, .arrow-label, .key { font: 400 9px var(--mono); fill: var(--muted); }
+    .arrow-label { font-size: 8px; letter-spacing: .07em; }
+    .key, .note { font-size: 11px; fill: var(--muted); }
+    footer { border-top: 1px solid var(--rule); padding-top: 16px; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; }
+    a { color: var(--ink); text-underline-offset: .2em; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="index">unkernel / cuaderno de arquitectura / 02</div>
+    <h1>De SVC a Linux</h1>
+    <p class="deck">En una llamada como <code>getppid()</code>, kwemu devuelve el control al kernel. Linux resuelve la syscall dentro de Wasm, sin delegarla a JavaScript.</p>
+  </header>
+  <div class="diagram-container" role="region" aria-label="Secuencia desplazable de una syscall" tabindex="0">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="syscall-title syscall-desc">
+      <title id="syscall-title">De SVC a Linux</title>
+      <desc id="syscall-desc">El kernel entra en kwemu, que ejecuta hasta SVC; kwemu devuelve el evento de syscall, Linux despacha el número en x8 y reanuda al guest con el resultado en x0.</desc>
+      <defs>
+        <marker id="syscall-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#b2c0cc"/></marker>
+        <marker id="syscall-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#86d6ff"/></marker>
+        <marker id="syscall-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#b2c0cc"/></marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#0e141b"/>
+      <g stroke="#566b7b" stroke-width="1" stroke-dasharray="3,3">
+        <line x1="184" y1="120" x2="184" y2="572"/>
+        <line x1="640" y1="120" x2="640" y2="572"/>
+        <line x1="1096" y1="120" x2="1096" y2="572"/>
+      </g>
+      <g fill="#21313e" stroke="#708696" stroke-width=".8">
+        <rect x="180" y="128" width="8" height="376"/>
+        <rect x="636" y="168" width="8" height="128"/>
+        <rect x="1092" y="224" width="8" height="40"/>
+        <rect x="636" y="480" width="8" height="80"/>
+        <rect x="1092" y="536" width="8" height="24"/>
+      </g>
+
+      <g fill="none" stroke="#b2c0cc" stroke-width="1.2" marker-end="url(#syscall-arrow)">
+        <line x1="188" y1="168" x2="636" y2="168"/>
+        <line x1="644" y1="224" x2="1092" y2="224"/>
+        <line x1="1092" y1="264" x2="644" y2="264"/>
+        <path d="M188,360 H276 Q284,360 284,368 V392 Q284,400 276,400 H188"/>
+        <line x1="188" y1="480" x2="636" y2="480"/>
+        <line x1="644" y1="536" x2="1092" y2="536"/>
+      </g>
+      <line x1="636" y1="296" x2="188" y2="296" stroke="#86d6ff" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#syscall-arrow-accent)"/>
+      <g class="arrow-label" text-anchor="middle">
+        <rect x="380" y="148" width="64" height="12" rx="2" fill="#0e141b"/><text x="412" y="157">KW_RUN</text>
+        <rect x="828" y="204" width="80" height="12" rx="2" fill="#0e141b"/><text x="868" y="213">EJECUTA EL0</text>
+        <rect x="836" y="244" width="64" height="12" rx="2" fill="#0e141b"/><text x="868" y="253">SVC #0</text>
+        <rect x="360" y="276" width="104" height="12" rx="2" fill="#0e141b"/><text x="412" y="285" style="fill:#86d6ff">KW_EV_SYSCALL</text>
+        <rect x="200" y="340" width="72" height="12" rx="2" fill="#0e141b"/><text x="236" y="349">GETPPID</text>
+        <rect x="380" y="460" width="64" height="12" rx="2" fill="#0e141b"/><text x="412" y="469">KW_RUN</text>
+        <rect x="820" y="516" width="96" height="12" rx="2" fill="#0e141b"/><text x="868" y="525">REANUDA EL0</text>
+      </g>
+      <g>
+        <rect x="64" y="40" width="240" height="80" rx="6" fill="#151e27" stroke="#708696"/>
+        <text class="name" x="184" y="75" text-anchor="middle">Kernel Linux</text>
+        <text class="sub" x="184" y="97" text-anchor="middle">user_mode_loop() · Wasm</text>
+
+        <rect x="520" y="40" width="240" height="80" rx="6" fill="#151e27" stroke="#708696"/>
+        <text class="name" x="640" y="75" text-anchor="middle">kwemu</text>
+        <text class="sub" x="640" y="97" text-anchor="middle">Mismo módulo Wasm</text>
+
+        <rect x="976" y="40" width="240" height="80" rx="6" fill="#151e27" stroke="#708696"/>
+        <text class="name" x="1096" y="75" text-anchor="middle">Programa AArch64</text>
+        <text class="sub" x="1096" y="97" text-anchor="middle">Instrucciones guest · EL0</text>
+      </g>
+      <g class="note">
+        <text x="668" y="300">Al devolver el evento, el PC ya avanzó más allá de SVC.</text>
+        <text x="304" y="372">Linux lee el número en x8 y despacha en sys_call_table.</text>
+        <text x="304" y="392">Linux deja el resultado en x0.</text>
+      </g>
+      <line x1="32" y1="612" x2="1240" y2="612" stroke="#34434f"/>
+      <g class="key">
+        <text x="32" y="648">Lectura de la secuencia</text>
+        <line x1="252" y1="644" x2="292" y2="644" stroke="#b2c0cc" marker-end="url(#syscall-arrow)"/>
+        <text x="308" y="648">Control o instrucción ejecutada</text>
+        <line x1="596" y1="644" x2="636" y2="644" stroke="#b2c0cc" stroke-dasharray="5,4" marker-end="url(#syscall-arrow)"/>
+        <text x="652" y="648">Retorno de kw_run()</text>
+      </g>
+    </svg>
+  </div>
+  <footer>
+    Fuentes: <a href="../../include/kw_emu.h">SVC y registros de la ABI</a> ·
+    <a href="../../src/a64/tier.zig">evento de la CPU</a> ·
+    <a href="../../kernel/patches/linux/0049-wasm-run-arm64-user-space.patch">despacho arm64 en traps.c</a>
+    <nav aria-label="Vistas de arquitectura">
+      <a href="runtime.html">01 / Runtime</a>
+      <span aria-current="page">02 / Syscall</span>
+      <a href="boot.html">03 / Arranque</a>
+    </nav>
+  </footer>
+</main>
+</body>
+</html>

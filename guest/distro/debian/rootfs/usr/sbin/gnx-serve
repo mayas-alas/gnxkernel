@@ -1,0 +1,6 @@
+#!/run/kw-lower/bin/busybox sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 GNX contributors
+
+set -eu
+exec /usr/bin/busybox httpd -f -p "127.0.0.1:$1" -h /usr/share/gnx
