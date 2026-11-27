@@ -55,9 +55,26 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends \
             clang-22 lld-22 llvm-22 cmake ninja-build flex bison bc m4 e2fsprogs patch meson pkg-config zstd
           echo /usr/lib/llvm-22/bin >> "$GITHUB_PATH"
-      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
-        with:
-          version: 0.16.0
+      - name: Install Zig 0.16.0
+        run: |
+          case "$RUNNER_ARCH" in
+            X64)
+              arch=x86_64
+              sha256=70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00
+              ;;
+            ARM64)
+              arch=aarch64
+              sha256=ea4b09bfb22ec6f6c6ceac57ab63efb6b46e17ab08d21f69f3a48b38e1534f17
+              ;;
+            *) echo "::error::Unsupported Linux runner architecture: $RUNNER_ARCH"; exit 1 ;;
+          esac
+          dir="$(mktemp -d)"
+          archive="$dir/zig.tar.xz"
+          curl -fsSL --retry 3 "https://ziglang.org/download/0.16.0/zig-$arch-linux-0.16.0.tar.xz" -o "$archive"
+          echo "$sha256  $archive" | sha256sum --check
+          tar -xJf "$archive" --strip-components=1 -C "$dir"
+          test "$("$dir/zig" version)" = 0.16.0
+          echo "$dir" >> "$GITHUB_PATH"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
