@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 GNX contributors
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Verify only; do not publish a branch or create a PR
+        type: boolean
+        default: true
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-upstream.yml
+      - .github/scripts/sync_upstream.py
+      - .github/scripts/test_sync_upstream.py
+      - .github/SYNC_UPSTREAM.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-sync-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    if: github.repository == 'mayas-alas/quetzal'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      status: ${{ steps.candidate.outputs.status }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          path: control
+      - name: Validate workflow syntax
+        env:
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            --output "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -shellcheck='' control/.github/workflows/sync-upstream.yml
+      - name: Test synchronization with offline Git fixtures
+        run: python3 -m unittest discover -s control/.github/scripts -p test_sync_upstream.py -v
+      - name: Verify current fork main and upstream main without executing upstream code
+        id: candidate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          args=()
+          if [ "$EVENT_NAME" = pull_request ]; then args+=(--report-conflicts); fi
+          python3 control/.github/scripts/sync_upstream.py prepare --directory "$RUNNER_TEMP/candidate" "${args[@]}"
+      - name: Retain verified candidate for review
+        if: success() && steps.candidate.outputs.status != 'conflict'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upstream-candidate
+          path: ${{ runner.temp }}/candidate/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: verify
+    if: >-
+      needs.verify.outputs.status == 'candidate' &&
+      github.repository == 'mayas-alas/quetzal' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out control code from the workflow commit, never the candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          path: control
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: upstream-candidate
+          path: ${{ runner.temp }}/candidate
+      - name: Publish only the verified immutable candidate, or explain the permission boundary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 control/.github/scripts/sync_upstream.py publish --directory "$RUNNER_TEMP/candidate"
